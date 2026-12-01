@@ -16,6 +16,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/healthz":
             self._send(b"ok", "text/plain; charset=utf-8", "no-store")
             return
+        if path == "/":
+            page = (
+                '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+                '<title>PPT 校对助手更新源</title>'
+                '<h1>PPT 校对助手 · 更新源</h1>'
+                '<p>此站点为桌面客户端提供后台自动更新，当前版本 2026.11.3001。</p>'
+                '<p>更新清单：<a href="/releases.win.json">releases.win.json</a></p>'
+            ).encode()
+            self._send(page, "text/html; charset=utf-8", "no-store")
+            return
         # Only flat file names are served; no nested traversal.
         name = path.rsplit("/", 1)[-1]
         if not name or name in (".", ".."):
