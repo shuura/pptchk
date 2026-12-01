@@ -2,7 +2,7 @@ schemaVersion: 2
 app:
   name: PPT 校对助手更新源
   description: Velopack 更新包静态托管，供 PPT 校对助手后台自动更新
-  subdomain: pptchecker
+  subdomain: pptchk
 services:
   web:
     kind: web
