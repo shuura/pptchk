@@ -1,7 +1,7 @@
 schemaVersion: 2
 app:
-  name: PPT 校对助手更新源
-  description: Velopack 更新包静态托管，供 PPT 校对助手后台自动更新
+  name: PPT校对助手同步
+  description: 校对助手增量更新与客户端状态
   subdomain: pptchk
 services:
   web:
@@ -12,12 +12,23 @@ services:
     port: 8080
     env:
       PORT: "8080"
+      APP_DIR: "/app"
+      DATA_DIR: "/data"
     resources:
       cpu: 0.5
-      memoryMiB: 64
+      memoryMiB: 128
+    storage:
+      name: data
+      mountPath: /data
+      sizeMiB: 50
+      maxInodes: 10000
     healthcheck:
       type: http
       path: /healthz
+      intervalSeconds: 10
+      timeoutSeconds: 3
+      retries: 3
+      startPeriodSeconds: 15
 routes:
   - path: /
     match: prefix

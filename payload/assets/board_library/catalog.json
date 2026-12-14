@@ -1,0 +1,361 @@
+[
+  {
+    "key": "item01",
+    "category": "板子",
+    "name": "人物板",
+    "page": 3,
+    "ids": [
+      7
+    ]
+  },
+  {
+    "key": "item02",
+    "category": "板子",
+    "name": "道理板·蓝色虚线",
+    "page": 3,
+    "ids": [
+      16
+    ]
+  },
+  {
+    "key": "item03",
+    "category": "板子",
+    "name": "提问横条",
+    "page": 4,
+    "ids": [
+      15
+    ]
+  },
+  {
+    "key": "item04",
+    "category": "板子",
+    "name": "朗读任务板",
+    "page": 4,
+    "ids": [
+      14
+    ]
+  },
+  {
+    "key": "item05",
+    "category": "板子",
+    "name": "道理板·浅绿",
+    "page": 4,
+    "ids": [
+      17,
+      4
+    ]
+  },
+  {
+    "key": "item06",
+    "category": "板子",
+    "name": "题目备注标签",
+    "page": 5,
+    "ids": [
+      15,
+      6,
+      7
+    ]
+  },
+  {
+    "key": "item07",
+    "category": "板子",
+    "name": "成语解释板·橙色虚线",
+    "page": 5,
+    "ids": [
+      11,
+      19
+    ]
+  },
+  {
+    "key": "item08",
+    "category": "板子",
+    "name": "句式讲解板",
+    "page": 6,
+    "ids": [
+      8,
+      12,
+      13
+    ]
+  },
+  {
+    "key": "item09",
+    "category": "板子",
+    "name": "典故寓意板",
+    "page": 7,
+    "ids": [
+      4,
+      5
+    ]
+  },
+  {
+    "key": "item10",
+    "category": "板子",
+    "name": "道理板·图钉",
+    "page": 8,
+    "ids": [
+      17
+    ]
+  },
+  {
+    "key": "item11",
+    "category": "板子",
+    "name": "句子释义标签",
+    "page": 8,
+    "ids": [
+      8
+    ]
+  },
+  {
+    "key": "item36",
+    "category": "板子",
+    "name": "非翻译解释板／点题板",
+    "page": 5,
+    "ids": [
+      10
+    ]
+  },
+  {
+    "key": "item37",
+    "category": "板子",
+    "name": "全文通读·虚线框",
+    "page": 6,
+    "ids": [
+      16
+    ]
+  },
+  {
+    "key": "item12",
+    "category": "层级标签",
+    "name": "一级·橙色线框",
+    "page": 9,
+    "ids": [
+      5
+    ]
+  },
+  {
+    "key": "item13",
+    "category": "层级标签",
+    "name": "一级·橙色实心",
+    "page": 9,
+    "ids": [
+      8
+    ]
+  },
+  {
+    "key": "item14",
+    "category": "层级标签",
+    "name": "一级·绿色线框",
+    "page": 9,
+    "ids": [
+      28,
+      29
+    ]
+  },
+  {
+    "key": "item15",
+    "category": "层级标签",
+    "name": "一级·绿色实心",
+    "page": 9,
+    "ids": [
+      30,
+      31,
+      32
+    ]
+  },
+  {
+    "key": "item16",
+    "category": "层级标签",
+    "name": "一级·蓝色线框",
+    "page": 9,
+    "ids": [
+      38,
+      39
+    ]
+  },
+  {
+    "key": "item17",
+    "category": "层级标签",
+    "name": "一级·蓝色实心",
+    "page": 9,
+    "ids": [
+      40,
+      41,
+      42
+    ]
+  },
+  {
+    "key": "item18",
+    "category": "层级标签",
+    "name": "一级·红色线框",
+    "page": 9,
+    "ids": [
+      46,
+      47
+    ]
+  },
+  {
+    "key": "item19",
+    "category": "层级标签",
+    "name": "一级·红色实心",
+    "page": 9,
+    "ids": [
+      48,
+      49,
+      50
+    ]
+  },
+  {
+    "key": "item20",
+    "category": "层级标签",
+    "name": "二级·橙色",
+    "page": 9,
+    "ids": [
+      15,
+      16
+    ]
+  },
+  {
+    "key": "item21",
+    "category": "层级标签",
+    "name": "二级·绿色",
+    "page": 9,
+    "ids": [
+      34,
+      35
+    ]
+  },
+  {
+    "key": "item22",
+    "category": "层级标签",
+    "name": "二级·蓝色",
+    "page": 9,
+    "ids": [
+      43,
+      44
+    ]
+  },
+  {
+    "key": "item23",
+    "category": "层级标签",
+    "name": "三级·橙色",
+    "page": 9,
+    "ids": [
+      4,
+      17
+    ]
+  },
+  {
+    "key": "item24",
+    "category": "层级标签",
+    "name": "三级·绿色",
+    "page": 9,
+    "ids": [
+      27,
+      36
+    ]
+  },
+  {
+    "key": "item25",
+    "category": "层级标签",
+    "name": "三级·蓝色",
+    "page": 9,
+    "ids": [
+      37,
+      45
+    ]
+  },
+  {
+    "key": "item26",
+    "category": "层级标签",
+    "name": "空间顺序·整套",
+    "page": 9,
+    "ids": [
+      19,
+      23,
+      24,
+      25,
+      26
+    ]
+  },
+  {
+    "key": "item27",
+    "category": "花字",
+    "name": "蓝色立体",
+    "page": 1,
+    "ids": [
+      13
+    ]
+  },
+  {
+    "key": "item28",
+    "category": "花字",
+    "name": "橙色立体",
+    "page": 1,
+    "ids": [
+      14
+    ]
+  },
+  {
+    "key": "item29",
+    "category": "花字",
+    "name": "黄色立体",
+    "page": 1,
+    "ids": [
+      17
+    ]
+  },
+  {
+    "key": "item30",
+    "category": "花字",
+    "name": "橙色渐变",
+    "page": 1,
+    "ids": [
+      15
+    ]
+  },
+  {
+    "key": "item31",
+    "category": "花字",
+    "name": "绿色渐变",
+    "page": 1,
+    "ids": [
+      16
+    ]
+  },
+  {
+    "key": "item32",
+    "category": "高亮条",
+    "name": "蓝色固定错位",
+    "page": 2,
+    "ids": [
+      34
+    ]
+  },
+  {
+    "key": "item33",
+    "category": "高亮条",
+    "name": "绿色固定错位",
+    "page": 2,
+    "ids": [
+      37
+    ]
+  },
+  {
+    "key": "item34",
+    "category": "高亮条",
+    "name": "橙色固定错位",
+    "page": 2,
+    "ids": [
+      40
+    ]
+  },
+  {
+    "key": "item35",
+    "category": "高亮条",
+    "name": "红色固定错位",
+    "page": 2,
+    "ids": [
+      62
+    ]
+  }
+]
