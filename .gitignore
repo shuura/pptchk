@@ -1,4 +1,7 @@
-﻿sync_from_checker.py
+sync_from_checker.py
+publish.py
+.publish_token
+*.key
+.env
 __pycache__/
 *.pyc
-

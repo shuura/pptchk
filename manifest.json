@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.21.1-08e5f0cdfc97",
+  "version": "2026.11.21.1-fcbb5a8f9860",
   "min_runtime_version": "2026.11.21.1",
-  "tree_hash": "08e5f0cdfc97835daa130157a9a1091c7224047c2ed34e945bbe6bc15da877e5",
+  "tree_hash": "fcbb5a8f9860fb5de3cdec151b194f2ee144f2599adbff5a9c52a583871e74d0",
   "migrate_urls": [],
   "runtime_download_url": "",
   "ppam_path": "PPTChecker.ppam",
@@ -593,8 +593,8 @@
     },
     {
       "path": "sync_config.json",
-      "size": 81,
-      "sha256": "328fb078dbe04383ae7f395003c408516fe75a267b2118f15d66a07d72bbc6c2"
+      "size": 82,
+      "sha256": "87ec2c6d8139c6da6b7c42bc679e7ce69bce04d0ac51e19d02aa3431b3f8ed26"
     },
     {
       "path": "template_bars.py",

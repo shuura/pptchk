@@ -1,52 +1,47 @@
-# PPT 校对助手同步服务
+# PPT 校对助手云端更新
 
-本目录是 Awesome Deploy v2 的部署根目录。服务用 Python 3.12 标准库，启动时读取清单，更新后需重新部署。容器以 UID 65532 运行，端口 8080，持久卷 /data 需可写。DATA_DIR 可覆盖该目录，状态文件为 clients_status.json。仅运行一个写入实例。
+服务地址为 https://pptchk2.awesome.guanghexinzhi.cn 。以下 PowerShell 命令都从本机 `ppt_checker` 目录运行。服务端使用 Python 3.12 标准库。两个本地工具 `sync_from_checker.py`、`publish.py` 和密钥均不进部署仓库，请在完整开发目录保留它们。
 
 ## 首次上线
 
-在 ppt_checker 目录使用 PowerShell。复用已有仓库 `https://github.com/shuura/pptchk.git`（已绑定子域 `pptchk`），只提交本服务需要的文件。
+1. 由仓库维护者将 `sync_server/` 的部署文件同步到 [shuura/pptchk](https://github.com/shuura/pptchk.git) 的 `main` 分支根目录。先确认该分支已有新版 server.py、awesome.yaml、Dockerfile、.gitattributes、manifest.json 和 payload/。保留 payload 原始字节，避免换行转换造成哈希不符。
+2. 在 Awesome Deploy v2 **新建应用** `pptchk2`，绑定 `https://github.com/shuura/pptchk.git`，选择 `main`，子域填 `pptchk2`。按 awesome.yaml 启动单实例，端口 8080，给 UID 65532 挂载可写的 50 MiB 持久卷 `/data`，镜像目录为 `/app`。旧项目可以保留。
+3. 创建时在平台设置强随机密钥 `PUBLISH_TOKEN`。建议另设独立的 `DASHBOARD_TOKEN`，否则看板和 /clients 公开机器名、用户名等信息。不要把密钥写进 YAML、仓库或安装包。未设发布密钥时发布与回滚均返回 503，密钥错误返回 401。
+4. 本机将相同的发布密钥保存到环境变量 `PPTCHK_PUBLISH_TOKEN` 或仅本人可读的 UTF-8 文件 `sync_server/.publish_token`。工具依次尝试 `--token`、`PPTCHK_PUBLISH_TOKEN`、`PUBLISH_TOKEN`、该文件。命令行参数可能留在历史中。
+5. 运行以下命令，确认域名归属、服务可达、首次来源为 bundled，版本与本地一致，再分发安装包。
 
 ```powershell
-python -B sync_server/sync_from_checker.py
-if ($LASTEXITCODE) { throw '发布检查失败' }
+Invoke-RestMethod 'https://pptchk2.awesome.guanghexinzhi.cn/healthz'
+python -B sync_server/publish.py --status
+(Get-Content -Raw -Encoding UTF8 sync_server/manifest.json | ConvertFrom-Json).version
 ```
 
-然后把 `sync_server/` 下的 `awesome.yaml`、`Dockerfile`、`server.py`、`README.md`、`manifest.json`、`payload/` 推送到 `https://github.com/shuura/pptchk.git` 的 `main` 分支（覆盖旧 Velopack `updates/` 目录后），进入 Awesome Deploy v2 已有应用 `pptchk` 点一次**「重新部署」**（不要走「新建应用」向导）。
+已安装的旧客户端会继续使用原地址。若旧站无法发布迁移清单，请用新版安装包覆盖升级。只改新站不会改变旧客户端的请求地址。
 
-配置平台密钥 DASHBOARD_TOKEN 可限制看板与 /clients，使用 Authorization: Bearer 请求头访问。未配置时这两个接口公开机器名、用户名、版本和状态，外网部署前建议设好密钥并在网关限制 /report 频率。上报为客户端自报，不能作为可信身份。清单及业务源码可公开下载，请确认分发范围。使用 HTTPS，限制仓库及部署写权限，客户端信任该域名发布的代码，SHA-256 用于一致性校验。
+## 日常发版与回滚
+
+业务代码和模板更新无需进入平台，也无需重新部署。按需单独执行下列命令。
 
 ```powershell
-$base = 'https://pptchk.awesome.guanghexinzhi.cn'
-Invoke-RestMethod "$base/healthz"
-(Invoke-RestMethod "$base/manifest.json").version
-Invoke-RestMethod "$base/clients" -Headers @{Authorization="Bearer $env:DASHBOARD_TOKEN"}
+# 检查语法、JSON、体积，生成清单和 payload，上传并比对线上清单
+python -B sync_server/publish.py
+# 查询当前来源、版本、历史和用量
+python -B sync_server/publish.py --status
+# 切回上一份保留的热发布
+python -B sync_server/publish.py --rollback
+# 或按 --status 列出的完整版本号指定目标
+python -B sync_server/publish.py --rollback <版本号>
 ```
 
-务必在发安装包前确认子域已归自己控制，且线上版本等于本地 manifest.json。若平台分配了不同域名，先改上级目录 sync_config.json 的 urls，再重建安装包并重新推送。服务器支持 GET /files/<清单相对路径>、POST /report、GET /（HTML）、GET /clients（JSON）。本地测试只允许回环 HTTP。
+首次上线后可先运行一次 `python -B sync_server/publish.py --skip-sync`，将已核验的镜像清单和文件作为首个可回滚基线。只有一个热发布时默认回滚返回 404。此参数直接使用本地现有产物。若原始镜像文件未保存到历史，不能按版本号回滚到镜像。
 
-## 日常发布
+- 修改 VBA 后先执行 `powershell -NoProfile -ExecutionPolicy Bypass -File ppam/build_ppam.ps1`。新增 Python 模块须加入 sync_from_checker.py 的 MODULES。
+- 需要新运行环境时附加 `--minimum 版本号 --download HTTPS下载页`。迁移时在原服务发布时附加 `--migrate 新HTTPS地址`，可重复。每次发版保留仍适用的参数。默认版本号由底座版本和文件摘要组成，只有清单参数变化时版本号可能相同。
+- `--url` 可指定其他 HTTPS 服务，仅本机回环允许 HTTP。客户端每次同步按哈希检查，已打开的界面需重开才加载新代码。占用中的文件下次重试。运行环境、服务端程序和平台配置不在热更新范围内。
+- 构建完整安装包用 `powershell -NoProfile -ExecutionPolicy Bypass -File packaging/build.ps1`。需要 Windows x64、.buildenv 的 CPython 3.11 x64、packaging/build-requirements.txt、基础 Python 的 python-pptx、XlsxWriter、typing_extensions 及 .NET Framework 编译器。构建会重置清单参数。隔离自测用 `python -B tests/test_hot_publish.py`。
 
-本地维护的 sync_from_checker.py 需在完整源码树下运行。新增业务模块要加入 MODULES。清单版本默认由基础版本和内容摘要构成。总大小按十进制计算，达到 10,000,000 字节即拒绝。只统计部署文件，排除 .git。更改 VBA 时先重建 PPAM。旧的 lan_updates.py 与 PyInstaller 构建物均不进入发布包。
+## 接口和存储
 
-```powershell
-# 仅在按钮或宏变化时需要下一行
-powershell -NoProfile -ExecutionPolicy Bypass -File ppam/build_ppam.ps1
-python -B sync_server/sync_from_checker.py
-if ($LASTEXITCODE) { throw '发布检查失败' }
-git -C sync_server add -A -- payload manifest.json server.py awesome.yaml Dockerfile README.md
-git -C sync_server commit -m "Update PPTChecker"
-git -C sync_server push
-```
+`POST /admin/publish` 接受原始 ZIP，`POST /admin/rollback` 接受空请求或 `{"version":"..."}`。两者要求 `Authorization: Bearer <PUBLISH_TOKEN>`。`GET /admin/releases` 也接受看板密钥。上传和解压分别严格小于 10,000,000 字节。只接受存储或 Deflate 压缩的 manifest.json 和清单内 payload 文件。校验后原子切换 /data/current.json，保留当前及两份历史。重启沿用指针，缺少指针时使用镜像。data_bytes 为文件内容字节数，实际块占用可能更高。空间不足时检查卷和版本状态。
 
-域名迁移时，先部署新站，再在旧站发布带 --migrate https://新域名 的清单。现有客户端会优先访问新域名，保留上一次成功的地址作为回退。新增依赖需要升级底座时，用 --minimum 版本号 --download https://下载页 生成清单，同时配套发布完整安装包。每次发布要保留仍适用的选项。build.ps1 会重新生成默认清单，如需自定义参数请在打包后再执行发布命令。
-
-## 构建与隔离测试
-
-Windows x64，.buildenv 使用完整 CPython 3.11 x64 创建，包含 packaging/build-requirements.txt 中的业务依赖和 pywin32。基础 Python 的 Lib/site-packages 还需 python-pptx 1.0.2、XlsxWriter 3.3.1 和 typing_extensions 4.16.0。需要 Windows PowerShell 和 .NET Framework 4.x 编译器。离线 PPAM 构建使用 ppam/template.ppam 单模块模板，原生 VBA 源码按 GBK 编码，首次打开由 Office 编译。无需启动 Office。
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File packaging/build.ps1
-python -B -X utf8 tests/portable_smoke.py
-```
-
-测试只调用 /extract-test，不安装、不写实际启动目录。已安装的客户端在打开界面后后台检查，登录时由启动目录 VBS 启动常驻检查，每 30 分钟一次。手动运行 runtime\python.exe app\cloud_sync.py --once 即可单次检查。更新记录在 app\.sync_state.json。文件占用时保持原版本，下次重试。已运行的界面请关闭后重开。底座不足时需要完整安装包。
+公开接口有 GET /healthz、GET /manifest.json、GET /files/相对路径 和 POST /report。GET / 为看板，GET /clients 为 JSON。上报存到 /data/clients_status.json，由客户端自报，建议网关限流。源码可公开下载，发布密钥能更新客户端执行的代码，请限制访问。
