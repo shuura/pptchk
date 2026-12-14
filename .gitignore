@@ -5,3 +5,5 @@ publish.py
 .env
 __pycache__/
 *.pyc
+.publish_private_key.json
+*.pem

@@ -1,0 +1,10 @@
+**
+!server.py
+!manifest.json
+!publish_public_key.json
+!payload/
+!payload/**
+**/.publish_private_key.json
+**/*.pem
+**/*.key
+**/.publish_token

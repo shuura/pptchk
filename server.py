@@ -9,6 +9,7 @@ import re
 import shutil
 import stat
 import threading
+import time
 import uuid
 import zipfile
 import zlib
@@ -25,6 +26,78 @@ ID = re.compile('[0-9a-f]{32}')
 def require(condition):
     if not condition:
         raise ValueError('invalid release')
+
+
+DER_SHA256_PREFIX = bytes.fromhex('3031300d060960864801650304020105000420')
+
+
+def rsa_key(key):
+    require(key['alg'] == 'RSA-2048-SHA256' and key['e'] == 65537 and type(key['e']) is int)
+    require(re.fullmatch(r'[A-Za-z0-9_.-]{1,128}', key['key_id']))
+    require(re.fullmatch(r'[89a-fA-F][0-9a-fA-F]{511}', key['n_hex']))
+    n = int(key['n_hex'], 16)
+    require(n % 2 == 1)
+    return key['key_id'], n, key['e']
+
+
+def encoded_message(n, method, path, timestamp, nonce, body):
+    body_sha256 = hashlib.sha256(body).hexdigest()
+    canonical = f"{method}\n{path}\n{timestamp}\n{nonce}\n{body_sha256}".encode("utf-8")
+    der_digest = DER_SHA256_PREFIX + hashlib.sha256(canonical).digest()
+    k = (n.bit_length() + 7) // 8
+    return b"\x00\x01" + b"\xff" * (k - 3 - len(der_digest)) + b"\x00" + der_digest
+
+
+class PublishAuth:
+    def __init__(self, root, data):
+        self.lock = threading.Lock()
+        self.cache = data/'publish_nonces.json'
+        self.used = json.loads(self.cache.read_bytes()) if self.cache.exists() else {}
+        try:
+            key = json.loads((root/'publish_public_key.json').read_bytes())
+            require(set(key) == {'alg', 'key_id', 'n_hex', 'e'})
+            self.public = rsa_key(key)
+        except (OSError, ValueError, TypeError, KeyError, RecursionError):
+            self.public = None
+
+    def signature(self, headers):
+        if not self.public:
+            return None
+        key_id, n, e = self.public
+        values = [headers.get_all('X-Publish-' + h, [])
+                  for h in ('KeyId', 'Timestamp', 'Nonce', 'Signature')]
+        if any(len(v) != 1 for v in values):
+            return None
+        kid, stamp, nonce, sig = (v[0] for v in values)
+        if (kid != key_id or not re.fullmatch('[0-9]{1,12}', stamp)
+                or abs(time.time() - int(stamp)) > 300
+                or not re.fullmatch('[!-~]{1,256}', nonce)
+                or not re.fullmatch('[0-9a-fA-F]{512}', sig) or int(sig, 16) >= n):
+            return None
+        return stamp, nonce, int(sig, 16)
+
+    def verify(self, signature, method, path, body):
+        if not signature:
+            return False
+        stamp, nonce, sig = signature
+        _, n, e = self.public
+        expected = encoded_message(n, method, path, stamp, nonce, body)
+        if not hmac.compare_digest(pow(sig, e, n).to_bytes(len(expected), 'big'), expected):
+            return False
+        # Serialize nonce consumption across GET and POST, including server restarts.
+        with self.lock:
+            now = time.time()
+            if abs(now - int(stamp)) > 300:
+                return False
+            active = {k:v for k,v in self.used.items() if now - v <= 600}
+            if nonce in active:
+                return False
+            active[nonce] = now
+            tmp = self.cache.with_suffix('.tmp')
+            tmp.write_bytes(json.dumps(active).encode())
+            tmp.replace(self.cache)
+            self.used = active
+            return True
 
 
 def safe_path(name):
@@ -144,7 +217,7 @@ class Releases:
 
     def status(self):
         ids = self.history()
-        kept = [dict(id=i, version=self.read(self.base/i)['version']) for i in ids]
+        kept = [dict(version=self.read(self.base/i)['version']) for i in ids]
         m = self.read(self.base/ids[0] if ids else self.root)
         return dict(ok=True, version=m['version'], source='data' if ids else 'bundled',
                     files_count=len(m['files']), releases=kept, kept_releases=len(ids),
@@ -194,12 +267,13 @@ class Releases:
 def make_server(address, root, data):
     releases = Releases(root, data)
     publisher = os.getenv('PUBLISH_TOKEN', '').strip()
+    auth = PublishAuth(root, data)
     uploads = threading.Lock()
     db = data/'clients_status.json'
     clients = json.loads(db.read_bytes()) if db.exists() else {}
     lock = threading.Lock()
-    token = os.getenv('DASHBOARD_TOKEN')
-    fields = ('host','user','version','status','tree_hash')
+    token = os.getenv('DASHBOARD_TOKEN', '').strip()
+    fields = ('host','user','version','status')
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -224,13 +298,14 @@ def make_server(address, root, data):
 
         def do_GET(self):
             path = unquote(urlsplit(self.path).path)
+            if path in ('/', '/clients', '/admin/releases') and token and not self.authorized(token):
+                if (self.headers.get('Content-Length', '0') != '0' or 'Transfer-Encoding' in self.headers
+                        or not auth.verify(auth.signature(self.headers), 'GET', self.path, b'')):
+                    return self.send_error(401)
             content = None
             with lock:
                 if path == '/admin/releases':
-                    if not self.authorized(publisher, token):
-                        result = None
-                    else:
-                        result = releases.status()
+                    result = releases.status()
                 else:
                     manifest, payload = releases.active()
                     if path.startswith('/files/'):
@@ -239,9 +314,12 @@ def make_server(address, root, data):
                             target = (payload/name).resolve()
                             if target.is_relative_to(payload.resolve()) and target.is_file():
                                 content = target.read_bytes()
+                    elif path in ('/', '/clients'):
+                        rows = [{k:r[k] for k in fields} for r in
+                                sorted(clients.values(), key=lambda r:r['seen'], reverse=True)]
+                        if path == '/':
+                            versions = '、'.join(r['version'] for r in releases.status()['releases'])
             if path == '/admin/releases':
-                if result is None:
-                    return self.send_error(401)
                 return self.send(result)
             if path == '/healthz':
                 return self.send({'version':manifest['version']})
@@ -251,25 +329,22 @@ def make_server(address, root, data):
                 return self.send(content, 'application/octet-stream')
             if path not in ('/','/clients'):
                 return self.send_error(404)
-            if token and not self.authorized(token):
-                return self.send_error(401)
-            with lock:
-                rows = sorted(clients.values(),key=lambda r:r['seen'],reverse=True)
             if path == '/clients':
                 return self.send({'version':manifest['version'],'clients':rows})
             table = ''.join('<tr>'+''.join('<td>'+html.escape(r[k])+'</td>'
-                            for k in (*fields,'seen'))+'</tr>' for r in rows)
+                            for k in fields)+'</tr>' for r in rows)
             return self.send('<!doctype html><meta charset=utf-8><title>PPT 校对助手</title>'
                 '<style>body{font:16px system-ui;margin:4%;color:#123}td,th{padding:10px;'
-                'border-bottom:1px solid #ddd;text-align:left}td:nth-child(5){max-width:12ch;'
-                'overflow:hidden;text-overflow:ellipsis}</style><h2>PPT 校对助手 · '+
-                html.escape(manifest['version'])+'</h2><table><tr><th>机器<th>用户<th>版本'
-                '<th>状态<th>内容摘要<th>最近上报 (UTC)</tr>'+table+'</table>', 'text/html; charset=utf-8')
+                'border-bottom:1px solid #ddd;text-align:left}</style><h2>PPT 校对助手 · '+
+                html.escape(manifest['version'])+'</h2><p>保留版本 '+html.escape(versions or '无')+'</p><table><tr><th>机器<th>用户<th>版本'
+                '<th>状态</tr>'+table+'</table>', 'text/html; charset=utf-8')
 
         def admin(self):
-            if not publisher:
-                return self.send({'error':'PUBLISH_TOKEN not configured'}, status=503)
-            if not self.authorized(publisher):
+            if not auth.public and not publisher:
+                return self.send({'error':'publishing unavailable'}, status=503)
+            bearer = self.authorized(publisher)
+            signature = auth.signature(self.headers)
+            if not bearer and not signature:
                 return self.send({'error':'unauthorized'}, status=401)
             publish = self.path == '/admin/publish'
             try:
@@ -282,6 +357,8 @@ def make_server(address, root, data):
                 with uploads:
                     raw = self.rfile.read(size)
                     require(len(raw) == size)
+                    if not bearer and not auth.verify(signature, 'POST', self.path, raw):
+                        return self.send({'error':'unauthorized'}, status=401)
                     with lock:
                         result = releases.publish(raw) if publish else releases.rollback(raw)
             except (ValueError, TypeError, KeyError, RecursionError, OverflowError,
