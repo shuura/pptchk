@@ -591,11 +591,11 @@ if __name__=='__main__':
         senses=[dict(term='策',definition=v,slide=n,quote='策：'+v) for n,v in enumerate(('马鞭。','用马鞭驱赶。'),1)]
         assert uncovered(senses,'策：马鞭。')==senses[1:]
         from zipfile import ZipFile
-        with ZipFile(TEMPLATE) as z:assert 'ppt/slides/slide9.xml' in z.namelist()
+        with ZipFile(TEMPLATE) as z:assert 'ppt/slides/slide10.xml' in z.namelist()
         assert len(template_bars.specs())==4
         from board_library import BoardLibrary,catalog,ASSETS
         board_items=catalog()
-        assert len(board_items)==37
+        assert len(board_items)==38
         test=App();test.root.withdraw();panel=BoardLibrary(test);panel.window.update()
         panel.show_preview(catalog()[0],panel.buttons[0]);assert panel.preview_image.width()==540
         panel.close()
