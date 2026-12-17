@@ -1,6 +1,6 @@
 # PPT 校对助手热发布
 
-平台新建 `pptchk2`，直接部署本仓库的 Dockerfile，无需配置密钥或环境变量。保留单实例和持久卷 `/data`。看板 https://pptchk2.awesome.guanghexinzhi.cn 默认公开主机名、用户名、版本和状态。
+平台部署 `pptchk`（直接部署本仓库的 Dockerfile，无需配置密钥或环境变量）。保留单实例和持久卷 `/data`。看板 https://pptchk.awesome.guanghexinzhi.cn 默认公开主机名、用户名、版本和状态。
 
 在本机 `ppt_checker` 目录运行
 

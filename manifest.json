@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.21.1-fcbb5a8f9860",
+  "version": "2026.11.21.1-8876c88cd350",
   "min_runtime_version": "2026.11.21.1",
-  "tree_hash": "fcbb5a8f9860fb5de3cdec151b194f2ee144f2599adbff5a9c52a583871e74d0",
+  "tree_hash": "8876c88cd350bc6eacae4cc35f5bdb234b5b4257cecc815d213fe949b4114757",
   "migrate_urls": [],
   "runtime_download_url": "",
   "ppam_path": "PPTChecker.ppam",
@@ -33,8 +33,8 @@
     },
     {
       "path": "assets/board_library/catalog.json",
-      "size": 5607,
-      "sha256": "5a334ff1ae6f5ba029d460e574200355638615cadc7186f5f6d9ccb62d95d3ae"
+      "size": 5763,
+      "sha256": "14c1d7ef0ca6ce18f8be76245dff2bf43e4bfd5a98c5b39d89190669e59fccaa"
     },
     {
       "path": "assets/board_library/item01.png",
@@ -58,13 +58,13 @@
     },
     {
       "path": "assets/board_library/item03.png",
-      "size": 5170,
-      "sha256": "6bee9bff984e06b79facdd258fdc6f39ff8c93458655924ab0bfd6a5e9da482a"
+      "size": 1699,
+      "sha256": "78a2255fb33c0ea13f10f2bbef6122048bb61d67458fda34a7399302b15fa99e"
     },
     {
       "path": "assets/board_library/item03_large.png",
-      "size": 20191,
-      "sha256": "cd9543787bd4540c6c5e472f520d6b66ec13ba1dff2bb6c8a2c39e6a4afb9860"
+      "size": 6281,
+      "sha256": "ef54299781286747425ed260dd4f430e1aceb04ef10b5f6816cfd456197e7bea"
     },
     {
       "path": "assets/board_library/item04.png",
@@ -407,9 +407,19 @@
       "sha256": "864f36a03ee7aa68f0e64e460846c2268dbf18e6485f11e78d6f77c4722f23b0"
     },
     {
+      "path": "assets/board_library/item38.png",
+      "size": 2099,
+      "sha256": "cd80f51589d99b88b912d188ff363670d4cb5e27e72f4a40d8682e6e09d662c8"
+    },
+    {
+      "path": "assets/board_library/item38_large.png",
+      "size": 7612,
+      "sha256": "79843fdceee7e9f50f1d23c9f12bda7e2b4471d8bd4abbcb318b7e3cefbac277"
+    },
+    {
       "path": "assets/小古文模板素材.pptx",
-      "size": 92731,
-      "sha256": "b943841f70ec913d8d7a0c13f9bbb734b81f6370c6d9d029f5cc69696e35ce32"
+      "size": 95783,
+      "sha256": "017867eb2434b6188371dc72ea28363357c8d25326b62a1bc2bc0c919707c0ab"
     },
     {
       "path": "board_insert_qa.py",
@@ -593,8 +603,8 @@
     },
     {
       "path": "sync_config.json",
-      "size": 82,
-      "sha256": "87ec2c6d8139c6da6b7c42bc679e7ce69bce04d0ac51e19d02aa3431b3f8ed26"
+      "size": 81,
+      "sha256": "328fb078dbe04383ae7f395003c408516fe75a267b2118f15d66a07d72bbc6c2"
     },
     {
       "path": "template_bars.py",

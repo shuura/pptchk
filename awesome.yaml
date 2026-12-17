@@ -2,7 +2,7 @@ schemaVersion: 2
 app:
   name: PPT校对助手同步
   description: 校对助手增量更新与客户端状态
-  subdomain: pptchk2
+  subdomain: pptchk
 services:
   web:
     kind: web
