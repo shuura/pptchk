@@ -16,9 +16,10 @@ import zlib
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PureWindowsPath
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 LIMIT = 10_000_000
+CHUNK_LIMIT = 900_000
 VOLUME = 50 * 1024**2
 ID = re.compile('[0-9a-f]{32}')
 
@@ -190,8 +191,11 @@ class Releases:
         self.root, self.data = root, data
         self.base = data/'releases'
         self.base.mkdir(parents=True, exist_ok=True)
+        self.chunks = data/'chunks'
+        self.chunks.mkdir(parents=True, exist_ok=True)
         self.pointer = data/'current.json'
         self.cleanup(self.history())
+        self.cleanup_chunks(0)
         self.active()
 
     def history(self):
@@ -206,6 +210,62 @@ class Releases:
         for p in self.base.iterdir():
             if p.name not in ids and ID.fullmatch(p.name.removeprefix('.staging-')):
                 shutil.rmtree(p)
+
+    def cleanup_chunks(self, max_age=600):
+        now = time.time()
+        for p in self.chunks.iterdir():
+            if p.is_file() and (max_age <= 0 or now - p.stat().st_mtime > max_age):
+                p.unlink(missing_ok=True)
+
+    def append_chunk(self, uid, index, raw):
+        require(ID.fullmatch(uid or '') and 0 <= index <= 64 and 0 < len(raw) <= CHUNK_LIMIT)
+        self.cleanup_chunks()
+        part = self.chunks / f'{uid}.part'
+        meta = self.chunks / f'{uid}.json'
+        if index == 0:
+            part.unlink(missing_ok=True)
+            meta.unlink(missing_ok=True)
+            expected = 0
+            total = 0
+        else:
+            require(part.is_file() and meta.is_file())
+            state = json.loads(meta.read_bytes())
+            expected = state['next']
+            total = state['size']
+            require(part.stat().st_size == total)
+        require(index == expected and total + len(raw) < LIMIT)
+        _, used, count = usage(self.data)
+        if (used + len(raw) + 8192 > VOLUME - 2*1024**2 or count + 4 > 9900
+                or shutil.disk_usage(self.data).free < len(raw) + 2*1024**2):
+            raise OSError('volume capacity')
+        with part.open('ab' if index else 'wb') as out:
+            out.write(raw)
+        total += len(raw)
+        tmp = meta.with_suffix('.tmp')
+        tmp.write_bytes(json.dumps({'next': index + 1, 'size': total}).encode())
+        tmp.replace(meta)
+        return {'ok': True, 'id': uid, 'next': index + 1, 'received_bytes': total}
+
+    def commit_chunks(self, raw):
+        body = json.loads(raw or b'{}')
+        require(isinstance(body, dict) and set(body) == {'id', 'chunks', 'size', 'sha256'})
+        uid, chunks, size, sha = body['id'], body['chunks'], body['size'], body['sha256']
+        require(ID.fullmatch(uid or '') and type(chunks) is int and 1 <= chunks <= 65
+                and type(size) is int and 0 < size < LIMIT
+                and isinstance(sha, str) and re.fullmatch('[0-9a-f]{64}', sha))
+        self.cleanup_chunks()
+        part = self.chunks / f'{uid}.part'
+        meta = self.chunks / f'{uid}.json'
+        require(part.is_file() and meta.is_file())
+        try:
+            state = json.loads(meta.read_bytes())
+            require(state['next'] == chunks and state['size'] == size and part.stat().st_size == size)
+            archive = part.read_bytes()
+            require(len(archive) == size and hashlib.sha256(archive).hexdigest() == sha)
+        finally:
+            part.unlink(missing_ok=True)
+            meta.unlink(missing_ok=True)
+        return self.publish(archive)
 
     def read(self, directory):
         return json.loads((directory/'manifest.json').read_bytes())
@@ -346,12 +406,15 @@ def make_server(address, root, data):
             signature = auth.signature(self.headers)
             if not bearer and not signature:
                 return self.send({'error':'unauthorized'}, status=401)
-            publish = self.path == '/admin/publish'
+            parsed = urlsplit(self.path)
+            route = parsed.path
+            max_body = (LIMIT if route == '/admin/publish'
+                        else (CHUNK_LIMIT + 1 if route == '/admin/publish/chunk' else 4097))
             try:
                 lengths = self.headers.get_all('Content-Length', [])
                 require(len(lengths) <= 1 and 'Transfer-Encoding' not in self.headers)
                 size = int(lengths[0]) if lengths else 0
-                if not 0 <= size < (LIMIT if publish else 4097):
+                if not 0 <= size < max_body:
                     return self.send({'error':'invalid body size'}, status=413)
                 # Bound memory even if several authenticated writers race.
                 with uploads:
@@ -360,7 +423,19 @@ def make_server(address, root, data):
                     if not bearer and not auth.verify(signature, 'POST', self.path, raw):
                         return self.send({'error':'unauthorized'}, status=401)
                     with lock:
-                        result = releases.publish(raw) if publish else releases.rollback(raw)
+                        if route == '/admin/publish':
+                            result = releases.publish(raw)
+                        elif route == '/admin/publish/chunk':
+                            qs = parse_qs(parsed.query, strict_parsing=True)
+                            require(set(qs) == {'id', 'index'} and len(qs['id']) == 1 and len(qs['index']) == 1
+                                    and re.fullmatch('[0-9]{1,2}', qs['index'][0]))
+                            result = releases.append_chunk(qs['id'][0], int(qs['index'][0]), raw)
+                        elif route == '/admin/publish/commit':
+                            require(not parsed.query)
+                            result = releases.commit_chunks(raw)
+                        else:
+                            require(not parsed.query)
+                            result = releases.rollback(raw)
             except (ValueError, TypeError, KeyError, RecursionError, OverflowError,
                     zipfile.BadZipFile, NotImplementedError, EOFError, zlib.error):
                 return self.send({'error':'invalid archive, manifest or request'}, status=400)
@@ -371,7 +446,8 @@ def make_server(address, root, data):
             self.send(result)
 
         def do_POST(self):
-            if self.path in ('/admin/publish', '/admin/rollback'):
+            route = urlsplit(self.path).path
+            if route in ('/admin/publish', '/admin/publish/chunk', '/admin/publish/commit', '/admin/rollback'):
                 return self.admin()
             if self.path != '/report':
                 return self.send_error(404)
