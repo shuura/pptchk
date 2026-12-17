@@ -1,15 +1,15 @@
 {
-  "version": "2026.11.21.1-d129cef25319",
+  "version": "2026.11.21.1-499334751ee7",
   "min_runtime_version": "2026.11.21.1",
-  "tree_hash": "d129cef253195a12ed2197b3ea9d7af2b6fc5d5660363ec19fdc09d5e985e12c",
+  "tree_hash": "499334751ee75e32902ffc16ac2caaca65c3331c088609565ad47ca28080e046",
   "migrate_urls": [],
   "runtime_download_url": "",
   "ppam_path": "PPTChecker.ppam",
   "files": [
     {
       "path": "PPTChecker.ppam",
-      "size": 11710,
-      "sha256": "93734b5fd3ef4b2aee8d4f7f42f48a21b1adc957f41a1fd64744186427a0ee9a"
+      "size": 13149,
+      "sha256": "fd9f0c05c5bb60cb4720f8cdbfd22041db8bb1289f97b1042ddd13b36ae3d3d3"
     },
     {
       "path": "ai_repair.py",
